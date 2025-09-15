@@ -48,7 +48,7 @@ class Kubernetes(VaultApiBase):
             installation of Kubernetes exposes these keys.
         :type pem_keys: list
         :param issuer: Optional JWT issuer.
-        :type token_reviewer_jwt: str | unicode
+        :type issuer: str | unicode
         :param mount_point: The "path" the method/backend was mounted on.
         :type mount_point: str | unicode
         :param disable_local_ca_jwt: Disable defaulting to the local CA cert and service account JWT
@@ -120,6 +120,10 @@ class Kubernetes(VaultApiBase):
         token_type="",
         mount_point=DEFAULT_MOUNT_POINT,
         alias_name_source=None,
+        audience=None,
+        token_no_default_policy=None,
+        token_num_uses=None,
+        token_bound_cidrs=None,
     ):
         """Create a role in the method.
 
@@ -158,6 +162,16 @@ class Kubernetes(VaultApiBase):
         :param alias_name_source: Configures how identity aliases are generated.
             Valid choices are: serviceaccount_uid, serviceaccount_name.
         :type alias_name_source: str | unicode
+        :param audience: Audience claim to verify in the JWT. Will be required in Vault 1.21+.
+        :type audience: str | unicode
+        :param token_no_default_policy: If set, the default policy will not be set on generated tokens; otherwise it
+            will be added to the policies set in token_policies.
+        :type token_no_default_policy: bool
+        :param token_num_uses: The maximum number of times a token may be used.
+        :type token_num_uses: int
+        :param token_bound_cidrs: List of CIDR blocks; if set, specifies blocks of IP addresses which can authenticate
+            successfully, and ties the resulting token to these blocks as well.
+        :type token_bound_cidrs: list | str | unicode
         :return: The response of the request.
         :rtype: requests.Response
         """
@@ -189,11 +203,17 @@ class Kubernetes(VaultApiBase):
                     "ttl": ttl,
                     "max_ttl": max_ttl,
                     "period": period,
+                    "audience": audience,
+                    "token_no_default_policy": token_no_default_policy,
+                    "token_num_uses": token_num_uses,
                 }
             )
         )
         if policies is not None:
             params["policies"] = comma_delimited_to_list(policies)
+
+        if token_bound_cidrs is not None:
+            params["token_bound_cidrs"] = comma_delimited_to_list(token_bound_cidrs)
 
         if token_type:
             params["token_type"] = token_type
